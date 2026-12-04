@@ -61,22 +61,22 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@commitlint/cli": "21.2.4",
-    "@commitlint/config-conventional": "21.2.4",
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
     "@total-typescript/ts-reset": "0.6.1",
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "@vercel/ncc": "0.45.0",
-    "@vitest/coverage-v8": "5.1.1",
-    "@vitest/ui": "5.1.1",
+    "@vitest/coverage-v8": "5.1.2",
+    "@vitest/ui": "5.1.2",
     "eslint": "9.39.5",
-    "eslint-config-spartan": "7.8.1",
+    "eslint-config-spartan": "7.9.1",
     "husky": "9.1.7",
-    "lint-staged": "17.6.2",
+    "lint-staged": "17.6.3",
     "memfs": "4.80.1",
-    "msw": "3.0.7",
+    "msw": "3.0.8",
     "prettier": "3.10.1",
     "rimraf": "6.1.4",
     "typescript": "6.0.3",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }
