@@ -108,7 +108,7 @@ describe(GitService.name, () => {
       it('should return the history when the fromTag is found', async () => {
         const range = { fromTag: 'fromTag', fromSha: 'fromSha', toSha: 'toSha' };
         gitMock.tags.mockResolvedValue({ all: [range.fromTag] });
-        gitMock.raw.mockImplementation((args) => (args[0] === 'rev-list' ? range.fromSha : ''));
+        gitMock.raw.mockImplementation((gitArguments) => (gitArguments[0] === 'rev-list' ? range.fromSha : ''));
         gitMock.log.mockResolvedValue({ all: history });
         const actual = await gitService.getHistory(range);
         expect(actual).toStrictEqual(history);
@@ -117,7 +117,7 @@ describe(GitService.name, () => {
       it('should return the history when the fromTag is not found but the latest tag is found', async () => {
         const range = { fromTag: 'fromTag', fromSha: 'latestSha', toSha: 'toSha' };
         gitMock.tags.mockResolvedValue({ all: ['latest'] });
-        gitMock.raw.mockImplementation((args) => (args[0] === 'rev-list' ? 'latestSha' : ''));
+        gitMock.raw.mockImplementation((gitArguments) => (gitArguments[0] === 'rev-list' ? 'latestSha' : ''));
         gitMock.log.mockResolvedValue({ all: history });
         const actual = await gitService.getHistory(range);
         expect(actual).toStrictEqual(history);
@@ -126,7 +126,7 @@ describe(GitService.name, () => {
       it('should throw when the fromTag is not found but the latest tag is found but the fromSha does not match the tag', async () => {
         const range = { fromTag: 'fromTag', fromSha: 'fromSha', toSha: 'toSha' };
         gitMock.tags.mockResolvedValue({ all: ['latest'] });
-        gitMock.raw.mockImplementation((args) => (args[0] === 'rev-list' ? 'latestSha' : ''));
+        gitMock.raw.mockImplementation((gitArguments) => (gitArguments[0] === 'rev-list' ? 'latestSha' : ''));
         gitMock.log.mockResolvedValue({ all: history });
         const actual = gitService.getHistory(range);
         await expect(actual).rejects.toThrow('From SHA does not match the SHA for tag');
@@ -135,7 +135,7 @@ describe(GitService.name, () => {
       it('should throw when the fromTag is found but the fromSha does not match the tag', async () => {
         const range = { fromTag: 'fromTag', fromSha: 'fromSha', toSha: 'toSha' };
         gitMock.tags.mockResolvedValue({ all: ['latest'] });
-        gitMock.raw.mockImplementation((args) => (args[0] === 'rev-list' ? 'otherSha' : ''));
+        gitMock.raw.mockImplementation((gitArguments) => (gitArguments[0] === 'rev-list' ? 'otherSha' : ''));
         gitMock.log.mockResolvedValue({ all: history });
         const actual = gitService.getHistory(range);
         await expect(actual).rejects.toThrow('From SHA does not match the SHA for tag');
@@ -144,7 +144,7 @@ describe(GitService.name, () => {
       it('should return an empty history list the fromTag matches the toSha', async () => {
         const range = { fromTag: 'fromTag', fromSha: 'toSha', toSha: 'toSha' };
         gitMock.tags.mockResolvedValue({ all: [range.fromTag] });
-        gitMock.raw.mockImplementation((args) => (args[0] === 'rev-list' ? range.fromSha : ''));
+        gitMock.raw.mockImplementation((gitArguments) => (gitArguments[0] === 'rev-list' ? range.fromSha : ''));
         const actual = await gitService.getHistory(range);
         expect(actual).toStrictEqual([]);
       });
@@ -152,9 +152,9 @@ describe(GitService.name, () => {
       it('should call fetch with "--shallow-exclude" before "--deepen" when the repo is shallow', async () => {
         const range = { fromTag: 'fromTag', fromSha: 'fromSha', toSha: 'toSha' };
         gitMock.tags.mockResolvedValue({ all: [range.fromTag] });
-        gitMock.raw.mockImplementation((args) => (args[0] === 'rev-list' ? range.fromSha : ''));
+        gitMock.raw.mockImplementation((gitArguments) => (gitArguments[0] === 'rev-list' ? range.fromSha : ''));
         await gitService.getHistory(range);
-        const actual = gitMock.fetch.mock.calls.map(([arg1]) => arg1);
+        const actual = gitMock.fetch.mock.calls.map(([firstArgument]) => firstArgument);
         const expected = [['--tags'], ['--shallow-exclude', range.fromTag], ['--deepen', '1']];
         expect(actual).toStrictEqual(expected);
       });
@@ -163,7 +163,7 @@ describe(GitService.name, () => {
         const range = { fromTag: 'fromTag', fromSha: 'fromSha', toSha: 'toSha' };
         gitMock.revparse.mockResolvedValue('false\n');
         gitMock.tags.mockResolvedValue({ all: [range.fromTag] });
-        gitMock.raw.mockImplementation((args) => (args[0] === 'rev-list' ? 'tagSha' : ''));
+        gitMock.raw.mockImplementation((gitArguments) => (gitArguments[0] === 'rev-list' ? 'tagSha' : ''));
         const actual = gitService.getHistory(range);
         await expect(actual).resolves.toBeDefined();
       });

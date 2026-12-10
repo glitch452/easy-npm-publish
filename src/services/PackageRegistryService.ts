@@ -25,32 +25,34 @@ export class PackageRegistryService implements PackageRegistry {
     packagePath: string,
     packageJson: PackageJsonSchema,
     isPrivate: boolean,
-    dryRunIsEnabled: boolean,
+    isDryRun: boolean,
   ) {
     const scriptsPackageDirectory = path.dirname(scriptsPackagePath);
     const packageDirectory = path.dirname(packagePath);
 
-    const publishScriptDidExist = !!(scriptsPackagePath === packagePath
+    const hasPublishScript = !!(scriptsPackagePath === packagePath
       ? packageJson.scripts?.publish
       : this.files.readPackageJson(scriptsPackagePath).scripts?.publish);
 
-    if (publishScriptDidExist) {
-      if (dryRunIsEnabled) {
+    if (hasPublishScript) {
+      if (isDryRun) {
         this.logger.info(`DRY RUN: Running script 'npm run publish' from directory '${scriptsPackageDirectory}'`);
       } else {
         await this.exec('npm', ['run', 'publish'], { cwd: scriptsPackageDirectory });
       }
     } else {
       const access = isPrivate ? 'restricted' : 'public';
-      const args = ['publish', `--access=${access}`];
+      const npmArguments = ['publish', `--access=${access}`];
       if (this.logger.isDebug()) {
-        args.push('--verbose');
+        npmArguments.push('--verbose');
       }
 
-      if (dryRunIsEnabled) {
-        this.logger.info(`DRY RUN: Running script 'npm ${args.join(' ')}' from directory '${packageDirectory}'`);
+      if (isDryRun) {
+        this.logger.info(
+          `DRY RUN: Running script 'npm ${npmArguments.join(' ')}' from directory '${packageDirectory}'`,
+        );
       } else {
-        await this.exec('npm', args, { cwd: packageDirectory });
+        await this.exec('npm', npmArguments, { cwd: packageDirectory });
       }
     }
   }
@@ -75,7 +77,7 @@ export class PackageRegistryService implements PackageRegistry {
       headers.Authorization = `Bearer ${registryToken}`;
     }
 
-    this.logger.debug(`Attempting to retrieve package details from registry endpoint using url "${url.toString()}"`);
+    this.logger.debug(`Attempting to retrieve package details from registry endpoint using url "${url.href}"`);
     const response = await fetch(url, { headers });
 
     if (!response.ok) {
@@ -83,7 +85,7 @@ export class PackageRegistryService implements PackageRegistry {
         return { existingVersions: new Set() };
       }
       throw new Error(
-        `Fetch request failed using url "${url.toString()}". Error: ${response.status} "${response.statusText}".`,
+        `Fetch request failed using url "${url.href}". Error: ${response.status} "${response.statusText}".`,
       );
     }
 
@@ -100,6 +102,7 @@ export class PackageRegistryService implements PackageRegistry {
     };
   }
 
+  // eslint-disable-next-line unicorn/consistent-class-member-order -- Keep the private helper at the end of the class
   private async useLatestEndpoint(
     registryUrl: URL,
     packageName: string,
@@ -107,7 +110,7 @@ export class PackageRegistryService implements PackageRegistry {
   ): Promise<RegistryMetadataForVersion | undefined> {
     try {
       const url = new URL(`${encodeURIComponent(packageName)}/latest`, registryUrl);
-      this.logger.debug(`Attempting to retrieve package details from "/latest" endpoint using url "${url.toString()}"`);
+      this.logger.debug(`Attempting to retrieve package details from "/latest" endpoint using url "${url.href}"`);
       const headers: Record<string, string> = {};
       if (registryToken) {
         headers.Authorization = `Bearer ${registryToken}`;

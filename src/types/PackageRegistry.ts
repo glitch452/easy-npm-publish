@@ -11,6 +11,6 @@ export interface PackageRegistry {
     packagePath: string,
     packageJson: PackageJsonSchema,
     isPrivate: boolean,
-    dryRun: boolean,
+    isDryRun: boolean,
   ) => Promise<void>;
 }
