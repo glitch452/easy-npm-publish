@@ -51,11 +51,7 @@ export class GitService {
 
         this.logger.debug(`Git History Range Details: ${JSON.stringify({ tagUsed: tag, ...range })}`);
 
-        if (range.fromSha === range.toSha) {
-          return [];
-        }
-
-        return (await this.git.log({ from: range.fromSha, to: range.toSha })).all;
+        return range.fromSha === range.toSha ? [] : (await this.git.log({ from: range.fromSha, to: range.toSha })).all;
       }
 
       this.logger.info(`Tags "${range.fromTag}" and "latest" were not found, attempting to load the full git history.`);

@@ -21,7 +21,7 @@ export async function run(
   registry: PackageRegistry,
 ) {
   try {
-    /* Initialization */
+    // Initialization
     const cwd = process.env.GITHUB_WORKSPACE;
     if (!cwd) {
       throw new Error(
@@ -33,19 +33,19 @@ export async function run(
     const packagePath = path.join(cwd, inputs.packageDirectory, 'package.json');
     const scriptsPackagePath = path.join(cwd, inputs.scriptsPackageDirectory, 'package.json');
 
-    /* Setup .npmrc for npm commands */
+    // Setup .npmrc for npm commands
     logger.startGroup('Writing .npmrc file');
     const npmrcContents = inputs.npmrcContent || files.createNpmrc(inputs);
     logger.debug(`Writing .npmrc file at "${inputs.npmrcPath}":\n${npmrcContents}`);
     files.writeNpmrc(inputs.npmrcPath, npmrcContents);
     logger.endGroup();
 
-    /* Get the package.json for the package to publish */
+    // Get the package.json for the package to publish
     logger.info(`Reading package file at "${packagePath}"`);
     const packageJson = files.readPackageJson(packagePath);
     logger.debug(`Package file contents:\n${JSON.stringify(packageJson)}`);
 
-    /* Get the package details for the latest version in the registry */
+    // Get the package details for the latest version in the registry
     logger.info(
       `Reading latest package details from registry "${inputs.registryUrl.toString()}" for package "${packageJson.name}"`,
     );
@@ -56,7 +56,7 @@ export async function run(
     );
     logger.debug(`Registry manifest contents:\n${JSON.stringify(latestPackageDetails)}`);
 
-    /* Get the version details */
+    // Get the version details
     const packageJsonVersion = semver.parse(packageJson.version);
     let gitHistoryRange: Parameters<typeof git.getHistory>[0];
     let currentVersion: SemVer | null;
@@ -85,7 +85,7 @@ export async function run(
     } else if (latestPackageDetails.existingVersions.size) {
       currentVersion = Array.from(latestPackageDetails.existingVersions, (x) => semver.parse(x))
         .filter(Boolean)
-        .toSorted((a, b) => a.compare(b) * -1)[0];
+        .toSorted((a, b) => -a.compare(b))[0];
       logger.warning(
         `The package was found in the registry, there are no published versions available. The lasted unpublished version "${currentVersion.toString()}" will be used as the current version.`,
       );
@@ -124,7 +124,7 @@ export async function run(
     logger.info(`Next package version: ${nextVersion.toString()}`);
     logger.info(`Increment Type: ${incrementType}`);
 
-    /* Update the version in the package.json for the package being published */
+    // Update the version in the package.json for the package being published
     if (packageJson.version !== nextVersion.version) {
       packageJson.version = nextVersion.version;
       if (inputs.dryRun) {
@@ -135,17 +135,17 @@ export async function run(
       }
     }
 
-    /* Publish the package to the registry */
+    // Publish the package to the registry
     await registry.publishPackage(scriptsPackagePath, packagePath, packageJson, inputs.private, inputs.dryRun);
 
-    /* Cleanup the changes made to the git workspace */
+    // Cleanup the changes made to the git workspace
     if (!inputs.dryRun) {
       await git.restore();
     }
 
     const newTag = `v${nextVersion.version}${inputs.gitTagSuffix}`;
 
-    /* Apply the git tags */
+    // Apply the git tags
     if (inputs.enableGitTagging) {
       const newTagMinor = `v${nextVersion.major}.${nextVersion.minor}${inputs.gitTagSuffix}`;
       const newTagMajor = `v${nextVersion.major}${inputs.gitTagSuffix}`;
@@ -159,7 +159,7 @@ export async function run(
       }
     }
 
-    /* Create release notes and GitHub Release */
+    // Create release notes and GitHub Release
     if (!inputs.dryRun && inputs.enableGithubRelease) {
       logger.info('Creating GitHub Release');
 
@@ -194,7 +194,7 @@ export async function run(
       await octokit.rest.repos.createRelease(releaseDetails);
     }
 
-    /* Set the action outputs */
+    // Set the action outputs
     workflow.setOutput('current-version', currentVersion.version);
     workflow.setOutput('increment-type', incrementType);
     workflow.setOutput('next-version', nextVersion.version);

@@ -44021,16 +44021,16 @@ function createIsMinorChange(minorTypes) {
 
 
 const HASH_PREFIX_SIZE = 7;
-function buildChangeLine(description, hash, repoMeta, scope) {
+function buildChangeLine(description, hash, repositoryMeta, scope) {
     const parts = ['-'];
     if (scope) {
         parts.push(`${scope}:`);
     }
-    const hashLink = `([${hash.slice(0, HASH_PREFIX_SIZE)}](https://github.com/${repoMeta.owner}/${repoMeta.repo}/commit/${hash}))`;
+    const hashLink = `([${hash.slice(0, HASH_PREFIX_SIZE)}](https://github.com/${repositoryMeta.owner}/${repositoryMeta.repo}/commit/${hash}))`;
     parts.push(description, hashLink);
     return parts.join(' ');
 }
-function buildChangelog(gitHistory, repoMeta, typeTitles = DEFAULT_TYPE_TITLES, majorTypes = []) {
+function buildChangelog(gitHistory, repositoryMeta, typeTitles = DEFAULT_TYPE_TITLES, majorTypes = []) {
     const isMajorChange = createIsMajorChange(majorTypes);
     const changesByType = new Map();
     for (const entry of gitHistory) {
@@ -44040,7 +44040,7 @@ function buildChangelog(gitHistory, repoMeta, typeTitles = DEFAULT_TYPE_TITLES, 
         }
         const { type: _type, scope, description } = match;
         const type = isMajorChange(entry) ? 'breaking' : _type;
-        const change = buildChangeLine(description, entry.hash, repoMeta, scope);
+        const change = buildChangeLine(description, entry.hash, repositoryMeta, scope);
         const list = changesByType.get(type);
         if (list) {
             list.push(change);
@@ -53666,7 +53666,7 @@ function getInputs(getters) {
 const JSON_INDENT = 2;
 async function run(logger, workflow, github, git, files, registry) {
     try {
-        /* Initialization */
+        // Initialization
         const cwd = process.env.GITHUB_WORKSPACE;
         if (!cwd) {
             throw new Error('Unable to retrieve the current working directory using environment variable "GITHUB_WORKSPACE".');
@@ -53675,21 +53675,21 @@ async function run(logger, workflow, github, git, files, registry) {
         const octokit = github.getOctokit(inputs.githubToken);
         const packagePath = external_node_path_default().join(cwd, inputs.packageDirectory, 'package.json');
         const scriptsPackagePath = external_node_path_default().join(cwd, inputs.scriptsPackageDirectory, 'package.json');
-        /* Setup .npmrc for npm commands */
+        // Setup .npmrc for npm commands
         logger.startGroup('Writing .npmrc file');
         const npmrcContents = inputs.npmrcContent || files.createNpmrc(inputs);
         logger.debug(`Writing .npmrc file at "${inputs.npmrcPath}":\n${npmrcContents}`);
         files.writeNpmrc(inputs.npmrcPath, npmrcContents);
         logger.endGroup();
-        /* Get the package.json for the package to publish */
+        // Get the package.json for the package to publish
         logger.info(`Reading package file at "${packagePath}"`);
         const packageJson = files.readPackageJson(packagePath);
         logger.debug(`Package file contents:\n${JSON.stringify(packageJson)}`);
-        /* Get the package details for the latest version in the registry */
+        // Get the package details for the latest version in the registry
         logger.info(`Reading latest package details from registry "${inputs.registryUrl.toString()}" for package "${packageJson.name}"`);
         const latestPackageDetails = await registry.getPackageDetails(inputs.registryUrl, packageJson.name, inputs.registryToken);
         logger.debug(`Registry manifest contents:\n${JSON.stringify(latestPackageDetails)}`);
-        /* Get the version details */
+        // Get the version details
         const packageJsonVersion = semver_default().parse(packageJson.version);
         let gitHistoryRange;
         let currentVersion;
@@ -53714,7 +53714,7 @@ async function run(logger, workflow, github, git, files, registry) {
         else if (latestPackageDetails.existingVersions.size) {
             currentVersion = Array.from(latestPackageDetails.existingVersions, (x) => semver_default().parse(x))
                 .filter(Boolean)
-                .toSorted((a, b) => a.compare(b) * -1)[0];
+                .toSorted((a, b) => -a.compare(b))[0];
             logger.warning(`The package was found in the registry, there are no published versions available. The lasted unpublished version "${currentVersion.toString()}" will be used as the current version.`);
         }
         else if (packageJsonVersion) {
@@ -53743,7 +53743,7 @@ async function run(logger, workflow, github, git, files, registry) {
         logger.info(`Current package version: ${currentVersion.toString()}`);
         logger.info(`Next package version: ${nextVersion.toString()}`);
         logger.info(`Increment Type: ${incrementType}`);
-        /* Update the version in the package.json for the package being published */
+        // Update the version in the package.json for the package being published
         if (packageJson.version !== nextVersion.version) {
             packageJson.version = nextVersion.version;
             if (inputs.dryRun) {
@@ -53754,14 +53754,14 @@ async function run(logger, workflow, github, git, files, registry) {
                 files.writePackageJson(packagePath, packageJson);
             }
         }
-        /* Publish the package to the registry */
+        // Publish the package to the registry
         await registry.publishPackage(scriptsPackagePath, packagePath, packageJson, inputs.private, inputs.dryRun);
-        /* Cleanup the changes made to the git workspace */
+        // Cleanup the changes made to the git workspace
         if (!inputs.dryRun) {
             await git.restore();
         }
         const newTag = `v${nextVersion.version}${inputs.gitTagSuffix}`;
-        /* Apply the git tags */
+        // Apply the git tags
         if (inputs.enableGitTagging) {
             const newTagMinor = `v${nextVersion.major}.${nextVersion.minor}${inputs.gitTagSuffix}`;
             const newTagMajor = `v${nextVersion.major}${inputs.gitTagSuffix}`;
@@ -53775,7 +53775,7 @@ async function run(logger, workflow, github, git, files, registry) {
                 await git.pushTags();
             }
         }
-        /* Create release notes and GitHub Release */
+        // Create release notes and GitHub Release
         if (!inputs.dryRun && inputs.enableGithubRelease) {
             logger.info('Creating GitHub Release');
             const getReleaseTitle = async () => {
@@ -53806,7 +53806,7 @@ async function run(logger, workflow, github, git, files, registry) {
             logger.debug(`GitHub Release Details: ${JSON.stringify(releaseDetails)}`);
             await octokit.rest.repos.createRelease(releaseDetails);
         }
-        /* Set the action outputs */
+        // Set the action outputs
         workflow.setOutput('current-version', currentVersion.version);
         workflow.setOutput('increment-type', incrementType);
         workflow.setOutput('next-version', nextVersion.version);
@@ -57718,10 +57718,7 @@ class GitService {
                     await this.git.fetch(['--deepen', '1']);
                 }
                 this.logger.debug(`Git History Range Details: ${JSON.stringify({ tagUsed: tag, ...range })}`);
-                if (range.fromSha === range.toSha) {
-                    return [];
-                }
-                return (await this.git.log({ from: range.fromSha, to: range.toSha })).all;
+                return range.fromSha === range.toSha ? [] : (await this.git.log({ from: range.fromSha, to: range.toSha })).all;
             }
             this.logger.info(`Tags "${range.fromTag}" and "latest" were not found, attempting to load the full git history.`);
             this.logger.warning(`Retrieving the full history may cause performance issues for large repositories. Enable git tagging to prevent this.`);
@@ -57747,14 +57744,14 @@ class PackageRegistryService {
         this.files = files;
         this.exec = exec;
     }
-    async publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, dryRunIsEnabled) {
+    async publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, isDryRun) {
         const scriptsPackageDirectory = external_node_path_default().dirname(scriptsPackagePath);
         const packageDirectory = external_node_path_default().dirname(packagePath);
-        const publishScriptDidExist = !!(scriptsPackagePath === packagePath
+        const hasPublishScript = !!(scriptsPackagePath === packagePath
             ? packageJson.scripts?.publish
             : this.files.readPackageJson(scriptsPackagePath).scripts?.publish);
-        if (publishScriptDidExist) {
-            if (dryRunIsEnabled) {
+        if (hasPublishScript) {
+            if (isDryRun) {
                 this.logger.info(`DRY RUN: Running script 'npm run publish' from directory '${scriptsPackageDirectory}'`);
             }
             else {
@@ -57763,15 +57760,15 @@ class PackageRegistryService {
         }
         else {
             const access = isPrivate ? 'restricted' : 'public';
-            const args = ['publish', `--access=${access}`];
+            const npmArguments = ['publish', `--access=${access}`];
             if (this.logger.isDebug()) {
-                args.push('--verbose');
+                npmArguments.push('--verbose');
             }
-            if (dryRunIsEnabled) {
-                this.logger.info(`DRY RUN: Running script 'npm ${args.join(' ')}' from directory '${packageDirectory}'`);
+            if (isDryRun) {
+                this.logger.info(`DRY RUN: Running script 'npm ${npmArguments.join(' ')}' from directory '${packageDirectory}'`);
             }
             else {
-                await this.exec('npm', args, { cwd: packageDirectory });
+                await this.exec('npm', npmArguments, { cwd: packageDirectory });
             }
         }
     }
@@ -57790,13 +57787,13 @@ class PackageRegistryService {
         if (registryToken) {
             headers.Authorization = `Bearer ${registryToken}`;
         }
-        this.logger.debug(`Attempting to retrieve package details from registry endpoint using url "${url.toString()}"`);
+        this.logger.debug(`Attempting to retrieve package details from registry endpoint using url "${url.href}"`);
         const response = await fetch(url, { headers });
         if (!response.ok) {
             if (response.status === NOT_FOUND) {
                 return { existingVersions: new Set() };
             }
-            throw new Error(`Fetch request failed using url "${url.toString()}". Error: ${response.status} "${response.statusText}".`);
+            throw new Error(`Fetch request failed using url "${url.href}". Error: ${response.status} "${response.statusText}".`);
         }
         const data = registryMetadataSchema.parse(await response.json());
         const existingVersions = new Set(Object.keys(data.time)
@@ -57807,10 +57804,11 @@ class PackageRegistryService {
             existingVersions,
         };
     }
+    // eslint-disable-next-line unicorn/consistent-class-member-order -- Keep the private helper at the end of the class
     async useLatestEndpoint(registryUrl, packageName, registryToken) {
         try {
             const url = new URL(`${encodeURIComponent(packageName)}/latest`, registryUrl);
-            this.logger.debug(`Attempting to retrieve package details from "/latest" endpoint using url "${url.toString()}"`);
+            this.logger.debug(`Attempting to retrieve package details from "/latest" endpoint using url "${url.href}"`);
             const headers = {};
             if (registryToken) {
                 headers.Authorization = `Bearer ${registryToken}`;
