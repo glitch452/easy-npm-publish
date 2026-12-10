@@ -24,35 +24,35 @@ describe(PackageRegistryService.name, () => {
     let packagePath: string;
     let packageJson: PackageJsonSchema;
     let isPrivate: boolean;
-    let dryRun: boolean;
+    let isDryRun: boolean;
 
     beforeEach(() => {
       scriptsPackagePath = '/package.json';
       packagePath = '/package.json';
       packageJson = { name: '', version: '', scripts: {} };
       isPrivate = false;
-      dryRun = false;
+      isDryRun = false;
     });
 
     it('should generate and run the publish script for a public package', async () => {
-      await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, dryRun);
+      await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, isDryRun);
       expect(execMock).toHaveBeenCalledExactlyOnceWith('npm', ['publish', '--access=public'], { cwd: '/' });
     });
 
     it('should generate and run the publish script for a private package', async () => {
       isPrivate = true;
-      await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, dryRun);
+      await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, isDryRun);
       expect(execMock).toHaveBeenCalledExactlyOnceWith('npm', ['publish', '--access=restricted'], { cwd: '/' });
     });
 
     it('should not run the generated publish script when dryRuin is true', async () => {
-      dryRun = true;
-      await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, dryRun);
+      isDryRun = true;
+      await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, isDryRun);
       expect(execMock).not.toHaveBeenCalled();
     });
     it('should generate and run the publish script with the "--verbose" flag when the logger isDebug() returns true', async () => {
       loggerMock.isDebug.mockReturnValue(true);
-      await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, dryRun);
+      await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, isDryRun);
       expect(execMock).toHaveBeenCalledExactlyOnceWith('npm', ['publish', '--access=public', '--verbose'], {
         cwd: '/',
       });
@@ -64,28 +64,28 @@ describe(PackageRegistryService.name, () => {
       });
 
       it('should run the publish script in the packageJson input when both package file paths are the same', async () => {
-        await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, dryRun);
+        await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, isDryRun);
         expect(execMock).toHaveBeenCalledExactlyOnceWith('npm', ['run', 'publish'], { cwd: '/' });
       });
 
       it('should not run the publish script in the packageJson input when dryRuin is true and both package file paths are the same', async () => {
-        dryRun = true;
-        await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, dryRun);
+        isDryRun = true;
+        await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, isDryRun);
         expect(execMock).not.toHaveBeenCalled();
       });
 
       it('should run the publish script in the scriptsPackagePath input when both package file paths are different', async () => {
         packagePath = '/dist/package.json';
         fs.writeFileSync(scriptsPackagePath, JSON.stringify(packageJson));
-        await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, dryRun);
+        await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, isDryRun);
         expect(execMock).toHaveBeenCalledExactlyOnceWith('npm', ['run', 'publish'], { cwd: '/' });
       });
 
       it('should not run the publish script in the scriptsPackagePath input when dryRuin is true and both package file paths are different', async () => {
         packagePath = '/dist/package.json';
-        dryRun = true;
+        isDryRun = true;
         fs.writeFileSync(scriptsPackagePath, JSON.stringify(packageJson));
-        await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, dryRun);
+        await registryService.publishPackage(scriptsPackagePath, packagePath, packageJson, isPrivate, isDryRun);
         expect(execMock).not.toHaveBeenCalled();
       });
     });
@@ -110,7 +110,7 @@ describe(PackageRegistryService.name, () => {
       '2.0.0': '2024-07-21T07:05:02.559Z',
       unpublished: unpublishedDetails,
     };
-    const packageEndpoint = `${url.toString()}${encodeURIComponent(packageName)}`;
+    const packageEndpoint = `${url.href}${encodeURIComponent(packageName)}`;
     let authHeader: string | undefined;
 
     afterEach(() => {

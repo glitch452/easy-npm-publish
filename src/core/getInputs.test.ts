@@ -23,8 +23,8 @@ describe(getInputs.name, () => {
     it('should request all and only the inputs that are listed in the action', () => {
       getInputs(workflowMock);
 
-      const actual = Object.keys(actionFile.inputs).toSorted();
-      const expected = [...workflowMock.requestedInputs].toSorted();
+      const actual = Object.keys(actionFile.inputs).toSorted((a, b) => a.localeCompare(b));
+      const expected = [...workflowMock.requestedInputs].toSorted((a, b) => a.localeCompare(b));
       expect(actual).toStrictEqual(expected);
     });
 
@@ -70,68 +70,68 @@ describe(getInputs.name, () => {
   describe('dryRun', () => {
     it('should return false for "dry-run" if a value is not provided', () => {
       workflowMock.clearInputValue('dry-run');
-      const actual = getInputs(workflowMock).dryRun;
-      expect(actual).toBe(false);
+      const isActual = getInputs(workflowMock).dryRun;
+      expect(isActual).toBe(false);
     });
 
     it('should return true for "dry-run" if it is set to a true value', () => {
       workflowMock.setInputValue('dry-run', 'true');
-      const actual = getInputs(workflowMock).dryRun;
-      expect(actual).toBe(true);
+      const isActual = getInputs(workflowMock).dryRun;
+      expect(isActual).toBe(true);
     });
   });
 
   describe('enableGithubRelease', () => {
     it('should return true for enableGithubRelease when "enable-github-release" is true', () => {
       workflowMock.setInputValue('enable-github-release', 'true');
-      const actual = getInputs(workflowMock).enableGithubRelease;
-      expect(actual).toBe(true);
+      const isActual = getInputs(workflowMock).enableGithubRelease;
+      expect(isActual).toBe(true);
     });
 
     it('should return false for enableGithubRelease when "enable-github-release" is false', () => {
       workflowMock.setInputValue('enable-github-release', 'false');
-      const actual = getInputs(workflowMock).enableGithubRelease;
-      expect(actual).toBe(false);
+      const isActual = getInputs(workflowMock).enableGithubRelease;
+      expect(isActual).toBe(false);
     });
 
     it('should return false for enableGithubRelease when "enable-github-release" is not provided', () => {
       workflowMock.clearInputValue('enable-github-release');
-      const actual = getInputs(workflowMock).enableGithubRelease;
-      expect(actual).toBe(false);
+      const isActual = getInputs(workflowMock).enableGithubRelease;
+      expect(isActual).toBe(false);
     });
   });
 
   describe('getReleaseTitleFromPr', () => {
     it('should return false for "get-release-title-from-pr" if a value is not provided', () => {
       workflowMock.clearInputValue('get-release-title-from-pr');
-      const actual = getInputs(workflowMock).getReleaseTitleFromPr;
-      expect(actual).toBe(false);
+      const isActual = getInputs(workflowMock).getReleaseTitleFromPr;
+      expect(isActual).toBe(false);
     });
 
     it('should return true for "get-release-title-from-pr" if it is set to a true value', () => {
       workflowMock.setInputValue('get-release-title-from-pr', 'true');
-      const actual = getInputs(workflowMock).getReleaseTitleFromPr;
-      expect(actual).toBe(true);
+      const isActual = getInputs(workflowMock).getReleaseTitleFromPr;
+      expect(isActual).toBe(true);
     });
   });
 
   describe('enableGitTagging', () => {
     it('should return false for enableGitTagging when "disable-git-tagging" is true', () => {
       workflowMock.setInputValue('disable-git-tagging', 'true');
-      const actual = getInputs(workflowMock).enableGitTagging;
-      expect(actual).toBe(false);
+      const isActual = getInputs(workflowMock).enableGitTagging;
+      expect(isActual).toBe(false);
     });
 
     it('should return true for enableGitTagging when "disable-git-tagging" is false', () => {
       workflowMock.setInputValue('disable-git-tagging', 'false');
-      const actual = getInputs(workflowMock).enableGitTagging;
-      expect(actual).toBe(true);
+      const isActual = getInputs(workflowMock).enableGitTagging;
+      expect(isActual).toBe(true);
     });
 
     it('should return true for enableGitTagging when "disable-git-tagging" is not provided', () => {
       workflowMock.clearInputValue('disable-git-tagging');
-      const actual = getInputs(workflowMock).enableGitTagging;
-      expect(actual).toBe(true);
+      const isActual = getInputs(workflowMock).enableGitTagging;
+      expect(isActual).toBe(true);
     });
   });
 
@@ -219,7 +219,6 @@ describe(getInputs.name, () => {
 
     it('should return the default "npmrc-path" if it is not provided and HOME is not set', () => {
       workflowMock.clearInputValue('npmrc-path');
-      // eslint-disable-next-line unicorn/no-useless-undefined -- Typedef for stubEnv requires a value
       vi.stubEnv('HOME', undefined);
       const actual = getInputs(workflowMock).npmrcPath;
       expect(actual).toBe('.npmrc');
@@ -249,14 +248,14 @@ describe(getInputs.name, () => {
   describe('prependVersionToReleaseTitle', () => {
     it('should return false for "prepend-version-to-release-title" if a value is not provided', () => {
       workflowMock.clearInputValue('prepend-version-to-release-title');
-      const actual = getInputs(workflowMock).prependVersionToReleaseTitle;
-      expect(actual).toBe(false);
+      const isActual = getInputs(workflowMock).prependVersionToReleaseTitle;
+      expect(isActual).toBe(false);
     });
 
     it('should return true for "prepend-version-to-release-title" if it is set to a true value', () => {
       workflowMock.setInputValue('prepend-version-to-release-title', 'true');
-      const actual = getInputs(workflowMock).prependVersionToReleaseTitle;
-      expect(actual).toBe(true);
+      const isActual = getInputs(workflowMock).prependVersionToReleaseTitle;
+      expect(isActual).toBe(true);
     });
   });
 
@@ -285,14 +284,14 @@ describe(getInputs.name, () => {
   describe('private', () => {
     it('should return false for "private" if a value is not provided', () => {
       workflowMock.clearInputValue('private');
-      const actual = getInputs(workflowMock).private;
-      expect(actual).toBe(false);
+      const isActual = getInputs(workflowMock).private;
+      expect(isActual).toBe(false);
     });
 
     it('should return true for "private" if it is set to a true value', () => {
       workflowMock.setInputValue('private', 'true');
-      const actual = getInputs(workflowMock).private;
-      expect(actual).toBe(true);
+      const isActual = getInputs(workflowMock).private;
+      expect(isActual).toBe(true);
     });
   });
 

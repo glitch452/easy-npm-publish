@@ -43,10 +43,10 @@ describe(run.name, () => {
   const setFailedSpy = vi.spyOn(workflow, 'setFailed');
   const setOutputSpy = vi.spyOn(workflow, 'setOutput');
 
-  const homeDir = path.join('/', 'home');
-  const repoDir = path.join('/', 'repo');
-  const npmrcPath = path.join(homeDir, '.npmrc');
-  const packageJsonPath = path.join(repoDir, 'package.json');
+  const homeDirectory = path.join('/', 'home');
+  const repositoryDirectory = path.join('/', 'repo');
+  const npmrcPath = path.join(homeDirectory, '.npmrc');
+  const packageJsonPath = path.join(repositoryDirectory, 'package.json');
   const getLatestPackageDetailsSpy = vi.spyOn(
     registry,
     PackageRegistryService.prototype.getPackageDetails.name as keyof PackageRegistryService,
@@ -62,10 +62,10 @@ describe(run.name, () => {
   };
 
   beforeEach(() => {
-    vi.stubEnv('GITHUB_WORKSPACE', repoDir);
-    vi.stubEnv('HOME', homeDir);
-    fs.mkdirSync(homeDir);
-    fs.mkdirSync(repoDir);
+    vi.stubEnv('GITHUB_WORKSPACE', repositoryDirectory);
+    vi.stubEnv('HOME', homeDirectory);
+    fs.mkdirSync(homeDirectory);
+    fs.mkdirSync(repositoryDirectory);
     fs.writeFileSync(packageJsonPath, JSON.stringify(packageJson));
     workflow.reset(true);
     getLatestPackageDetailsSpy.mockResolvedValue(registryDetails);
@@ -80,13 +80,12 @@ describe(run.name, () => {
 
   it('should set all of the output values defined in the action.yml file', async () => {
     await run(loggerMock, workflow, gitHubMock, git, files, registry);
-    const actual = setOutputSpy.mock.calls.map(([x]) => x).toSorted();
-    const expected = Object.keys(actionFile.outputs).toSorted();
+    const actual = setOutputSpy.mock.calls.map(([x]) => x).toSorted((a, b) => a.localeCompare(b));
+    const expected = Object.keys(actionFile.outputs).toSorted((a, b) => a.localeCompare(b));
     expect(actual).toStrictEqual(expected);
   });
 
   it('should fail with an Error if the "GITHUB_WORKSPACE" env var is not set', async () => {
-    // eslint-disable-next-line unicorn/no-useless-undefined -- Typedef for stubEnv requires a value
     vi.stubEnv('GITHUB_WORKSPACE', undefined);
     await run(loggerMock, workflow, gitHubMock, git, files, registry);
     const expected = new Error(
@@ -120,7 +119,10 @@ describe(run.name, () => {
 
   it('should use the current version as "0.0.0" if there is no version published to the registry and the package.json version is invalid', async () => {
     getLatestPackageDetailsSpy.mockResolvedValue({ existingVersions: new Set<string>() });
-    fs.writeFileSync(path.join(repoDir, 'package.json'), JSON.stringify({ name: 'name', version: 'invalid-version' }));
+    fs.writeFileSync(
+      path.join(repositoryDirectory, 'package.json'),
+      JSON.stringify({ name: 'name', version: 'invalid-version' }),
+    );
     await run(loggerMock, workflow, gitHubMock, git, files, registry);
     expect(setOutputSpy).toHaveBeenCalledWith('current-version', '0.0.0');
   });
@@ -186,7 +188,7 @@ describe(run.name, () => {
   });
 
   it('should write ".npmrc" contents to the path provided by the "npmrc-path" input', async () => {
-    const newNpmrcPath = path.join(repoDir, '.npmrc');
+    const newNpmrcPath = path.join(repositoryDirectory, '.npmrc');
     workflow.setInputValue('npmrc-path', newNpmrcPath);
     await run(loggerMock, workflow, gitHubMock, git, files, registry);
     const actual = fs.readFileSync(newNpmrcPath).toString();
@@ -453,10 +455,12 @@ describe(run.name, () => {
   it('should call addTags before pushTags when updating the tags', async () => {
     const calls: string[] = [];
     addTagsSpy.mockImplementationOnce(() => {
-      return Promise.resolve(calls.push('addTags')) as any;
+      calls.push('addTags');
+      return Promise.resolve();
     });
     pushTagsSpy.mockImplementationOnce(() => {
-      return Promise.resolve(calls.push('pushTags')) as any;
+      calls.push('pushTags');
+      return Promise.resolve() as any;
     });
     await run(loggerMock, workflow, gitHubMock, git, files, registry);
     expect(calls).toStrictEqual(['addTags', 'pushTags']);
@@ -523,10 +527,10 @@ describe(run.name, () => {
   });
 
   it('should use the package.json file in the location provided by the "package-directory" input', async () => {
-    const altDir = path.join(repoDir, 'alt_directory');
+    const alternateDirectory = path.join(repositoryDirectory, 'alt_directory');
     const altPackageJson = { ...packageJson, name: '<altPackageName>' };
-    fs.mkdirSync(altDir);
-    fs.writeFileSync(path.join(altDir, 'package.json'), JSON.stringify(altPackageJson));
+    fs.mkdirSync(alternateDirectory);
+    fs.writeFileSync(path.join(alternateDirectory, 'package.json'), JSON.stringify(altPackageJson));
     workflow.setInputValue('package-directory', 'alt_directory');
     await run(loggerMock, workflow, gitHubMock, git, files, registry);
     expect(getLatestPackageDetailsSpy).toHaveBeenCalledExactlyOnceWith(
@@ -539,12 +543,12 @@ describe(run.name, () => {
   it('should use the value from the "private" when publishing the package when it is true', async () => {
     workflow.setInputValue('private', 'true');
     await run(loggerMock, workflow, gitHubMock, git, files, registry);
-    const expected = true;
+    const isExpected = true;
     expect(publishPackageSpy).toHaveBeenCalledExactlyOnceWith(
       expect.anything(),
       expect.anything(),
       expect.anything(),
-      expected,
+      isExpected,
       expect.anything(),
     );
   });
@@ -552,12 +556,12 @@ describe(run.name, () => {
   it('should use the value from the "private" when publishing the package when it is false', async () => {
     workflow.setInputValue('private', 'false');
     await run(loggerMock, workflow, gitHubMock, git, files, registry);
-    const expected = false;
+    const isExpected = false;
     expect(publishPackageSpy).toHaveBeenCalledExactlyOnceWith(
       expect.anything(),
       expect.anything(),
       expect.anything(),
-      expected,
+      isExpected,
       expect.anything(),
     );
   });
@@ -565,7 +569,7 @@ describe(run.name, () => {
   it('should use the value from the "scripts-package-directory" input when publishing the package', async () => {
     workflow.setInputValue('scripts-package-directory', '<scriptsPackageDir>');
     await run(loggerMock, workflow, gitHubMock, git, files, registry);
-    const expected = path.join(repoDir, '<scriptsPackageDir>', 'package.json');
+    const expected = path.join(repositoryDirectory, '<scriptsPackageDir>', 'package.json');
     expect(publishPackageSpy).toHaveBeenCalledExactlyOnceWith(
       expected,
       expect.anything(),
@@ -576,12 +580,12 @@ describe(run.name, () => {
   });
 
   it('should use the value from the "package-directory" input when publishing the package', async () => {
-    const altDir = path.join(repoDir, '<examplePackageDir>');
-    fs.mkdirSync(altDir);
-    fs.writeFileSync(path.join(altDir, 'package.json'), JSON.stringify(packageJson));
+    const alternateDirectory = path.join(repositoryDirectory, '<examplePackageDir>');
+    fs.mkdirSync(alternateDirectory);
+    fs.writeFileSync(path.join(alternateDirectory, 'package.json'), JSON.stringify(packageJson));
     workflow.setInputValue('package-directory', '<examplePackageDir>');
     await run(loggerMock, workflow, gitHubMock, git, files, registry);
-    const expected = path.join(repoDir, '<examplePackageDir>', 'package.json');
+    const expected = path.join(repositoryDirectory, '<examplePackageDir>', 'package.json');
     expect(publishPackageSpy).toHaveBeenCalledExactlyOnceWith(
       expect.anything(),
       expected,
