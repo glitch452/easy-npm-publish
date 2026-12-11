@@ -84,7 +84,7 @@
     "msw": "3.0.10",
     "prettier": "3.10.2",
     "rimraf": "6.1.4",
-    "typescript": "6.0.3",
+    "typescript": "7.0.2",
     "vitest": "5.1.2"
   }
 }
