@@ -1017,7 +1017,8 @@ class Ascii {
         const input = det.rawInput;
         for (let i = 0; i < det.rawLen; i++) {
             const b = input[i];
-            if (b < 32 || b > 126) {
+            const isTextWhitespace = b >= 0x09 && b <= 0x0d;
+            if ((b < 32 && !isTextWhitespace) || b > 126) {
                 return (0, match_1.default)(det, this, 0);
             }
         }
@@ -1116,7 +1117,7 @@ class ISO_2022_KR extends ISO_2022 {
         return 'ISO-2022-KR';
     }
     language() {
-        return 'kr';
+        return 'ko';
     }
 }
 exports.ISO_2022_KR = ISO_2022_KR;
@@ -53873,7 +53874,9 @@ async function run(logger, workflow, github, git, files, registry) {
         // Get the version details
         const packageJsonVersion = semver_default().parse(packageJson.version);
         let gitHistoryRange;
+        // eslint-disable-next-line unicorn/no-null -- match the type returned from the semver package
         let currentVersion;
+        // eslint-disable-next-line unicorn/no-null -- match the type returned from the semver package
         let nextVersion;
         let incrementType;
         if (latestPackageDetails.latest) {
