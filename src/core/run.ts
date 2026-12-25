@@ -59,8 +59,10 @@ export async function run(
     // Get the version details
     const packageJsonVersion = semver.parse(packageJson.version);
     let gitHistoryRange: Parameters<typeof git.getHistory>[0];
-    let currentVersion: SemVer | null;
-    let nextVersion: SemVer | null;
+    // eslint-disable-next-line unicorn/no-null -- match the type returned from the semver package
+    let currentVersion: SemVer | null | undefined;
+    // eslint-disable-next-line unicorn/no-null -- match the type returned from the semver package
+    let nextVersion: SemVer | null | undefined;
     let incrementType: ReleaseType | '';
 
     if (latestPackageDetails.latest) {
