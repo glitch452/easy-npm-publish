@@ -2454,6 +2454,24 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 Object.defineProperty(exports, "__esModule", ({ value: true }));
 exports.UTF_32LE = exports.UTF_32BE = exports.UTF_16LE = exports.UTF_16BE = void 0;
 const match_1 = __importDefault(__nccwpck_require__(1644));
+const utf16Confidence = (input, high) => {
+    const bytesToCheck = Math.min(input.length, 30);
+    if (bytesToCheck < 4)
+        return 0;
+    let confidence = 10;
+    for (let i = 0; i < bytesToCheck - 1; i += 2) {
+        const codeUnit = (input[i + high] << 8) | input[i + 1 - high];
+        if (codeUnit === 0) {
+            confidence -= 10;
+        }
+        else if ((codeUnit >= 0x20 && codeUnit <= 0xff) || codeUnit === 0x0a) {
+            confidence += 10;
+        }
+        if (confidence === 0 || confidence === 100)
+            break;
+    }
+    return confidence > 10 ? confidence : 0;
+};
 class UTF_16BE {
     name() {
         return 'UTF-16BE';
@@ -2465,7 +2483,8 @@ class UTF_16BE {
             (input[1] & 0xff) == 0xff) {
             return (0, match_1.default)(det, this, 100);
         }
-        return null;
+        const confidence = utf16Confidence(input, 0);
+        return confidence > 0 ? (0, match_1.default)(det, this, confidence) : null;
     }
 }
 exports.UTF_16BE = UTF_16BE;
@@ -2483,7 +2502,8 @@ class UTF_16LE {
             }
             return (0, match_1.default)(det, this, 100);
         }
-        return null;
+        const confidence = utf16Confidence(input, 1);
+        return confidence > 0 ? (0, match_1.default)(det, this, confidence) : null;
     }
 }
 exports.UTF_16LE = UTF_16LE;
@@ -2496,7 +2516,7 @@ class UTF_32 {
     }
     match(det) {
         let numValid = 0, numInvalid = 0, hasBOM = false, confidence = 0;
-        const limit = (det.rawLen / 4) * 4;
+        const limit = Math.floor(det.rawLen / 4) * 4;
         const input = det.rawInput;
         if (limit == 0) {
             return null;
